@@ -1,0 +1,36 @@
+# Dependencies and generated output
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.local
+.npmrc
+*.pem
+*.key
+*.pfx
+*.p12
+supabase/.temp/
+supabase/.branches/
+
+# Local captures, test artifacts, and logs
+/screenshots/
+/playwright-report/
+/test-results/
+*.log
+
+# Editor and operating system files
+/.vscode/
+/.idea/
+/.codex/
+/.agents/
+/.aws/
+.DS_Store
+Thumbs.db
+Desktop.ini

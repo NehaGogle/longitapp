@@ -1,0 +1,78 @@
+/* The sample gallery uses an image-led hero. Project previews use their Studio layout. */
+.sample-site :is(.ec-hero,.ca-hero-inner,.cl-hero-inner,.di-hero-inner,.by-hero-inner,.gf-hero-inner) {
+  grid-template-columns: minmax(0,1.18fr) minmax(0,.82fr);
+}
+.sample-site :is(.ec-hero-media,.ca-hero-visual,.cl-hero-image,.di-hero-photo,.by-hero-photo,.gf-hero-photo) {
+  order: -1;
+}
+.sample-site .ec-hero { background: #232e63; }
+.sample-site :is(.di-hero-photo,.by-hero-photo) { border-radius: 12px 72px 12px 12px; }
+.sample-site .cl-hospital .cl-hero-image { border-radius: 0; }
+.sample-site .gf-hero-copy { padding-inline: clamp(22px,4vw,60px); }
+
+.sample-site :is(.re-hero-frame,.sr-hero) {
+  display: grid;
+  grid-template-columns: minmax(0,1.23fr) minmax(0,.77fr);
+  align-items: stretch;
+  align-content: stretch;
+}
+.sample-site :is(.re-hero-frame,.sr-hero)::after { display: none; }
+.sample-site :is(.re-hero-frame,.sr-hero) > img {
+  position: relative;
+  z-index: auto;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  object-fit: cover;
+}
+.sample-site :is(.re-hero-copy,.sr-hero-copy) {
+  width: 100%;
+  margin: 0;
+  align-self: center;
+  padding: clamp(28px,4vw,66px) clamp(24px,4vw,60px) clamp(52px,5.5vw,84px);
+}
+.sample-site :is(.re-slides,.sr-slider) { left: 18px; right: auto; }
+
+/* A search box has a single outline on its wrapper. The change in border colour
+   also identifies the focused control inside Studio's embedded preview. */
+:is(.ec-header-search,.ec-search-field) { --search-focus: var(--ec-link); }
+.ca-search { --search-focus: var(--ca-accent); }
+.di-search { --search-focus: var(--di-accent); }
+.by-search { --search-focus: var(--by-accent); }
+.gf-search { --search-focus: var(--gf-accent-ink); }
+:is(.ec-header-search,.ec-search-field,.ca-search,.di-search,.by-search,.gf-search):focus-within {
+  border-color: var(--search-focus);
+  outline: none;
+  box-shadow: none;
+}
+:is(.ec-header-search,.ec-search-field,.ca-search,.di-search,.by-search,.gf-search) > input,
+.app :is(.ec-header-search,.ec-search-field,.ca-search,.di-search,.by-search,.gf-search) > input:is(:focus,:not([type=checkbox])) {
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.app .re-search-fields label > :is(input,select):not([type=checkbox]) {
+  border: 0;
+  padding: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+}
+:is(.cl-directory-filters,.sr-stay-search) :is(input,select):focus,
+.app :is(.cl-directory-filters,.sr-stay-search) :is(input,select):focus {
+  border-color: var(--cl-accent,var(--sr-accent));
+  outline: 0;
+  box-shadow: none;
+}
+
+@media(max-width: 760px) {
+  .sample-site :is(.ec-hero,.ca-hero-inner,.cl-hero-inner,.di-hero-inner,.by-hero-inner,.gf-hero-inner,.re-hero-frame,.sr-hero) {
+    grid-template-columns: minmax(0,1fr);
+    min-height: 0;
+  }
+  .sample-site :is(.re-hero-frame,.sr-hero) > img { aspect-ratio: 16/9; height: auto; }
+  .sample-site :is(.re-slides,.sr-slider) { bottom: auto; top: 12px; }
+  .sample-site :is(.re-hero-copy,.sr-hero-copy) { padding: 25px 20px 62px; }
+}

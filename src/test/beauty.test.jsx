@@ -1,0 +1,55 @@
+import React from 'react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it } from 'vitest';
+import App from '../App.jsx';
+import { BEAUTY_DEMO_KEY, beautyDate, beautySlots } from '../beauty/beautyData.js';
+
+it('blocks overlapping service times and slots extending past closing',()=>{
+  const date = '2026-11-26';
+  const day = new Date(2026,10,26,9);
+  const artist = {id:'aanya',name:'Aanya',days:[4],opens:'10:00',closes:'13:00',categories:['Hair']};
+  const bookings = [{id:'one',artistId:'aanya',date,time:'10:30',duration:45,status:'Confirmed'}];
+  const service = {category:'Hair',duration:60};
+  expect(beautySlots(artist,service,date,bookings,undefined,day)).toEqual(['11:30','12:00']);
+  expect(beautySlots(artist,service,date,bookings,'one',day)).toEqual(['10:00','10:30','11:00','11:30','12:00']);
+  expect(beautySlots(artist,{category:'Nails',duration:45},date,bookings,undefined,day)).toEqual([]);
+});
+
+it('shows qualified artists and preserves the reference after a reschedule and cancellation',async()=>{
+  window.location.hash = '#/demo/salon';
+  const user = userEvent.setup();
+  const first = render(<App/>);
+  await user.click(await screen.findByRole('button',{name:'Book Balayage & Gloss'}));
+  const booking = within(screen.getByRole('dialog',{name:'Book your visit'}));
+  expect(booking.getByLabelText('Artist')).toHaveDisplayValue('Aanya');
+  expect(booking.queryByRole('option',{name:'Meera'})).not.toBeInTheDocument();
+  await user.click(booking.getByRole('button',{name:/Next opening/}));
+  const date = booking.getByLabelText('Date').value;
+  await user.type(booking.getByLabelText('Your name'),'Sample Salon Client');
+  await user.click(booking.getByRole('button',{name:'Confirm booking'}));
+  const reference = screen.getByLabelText('Booking reference').value;
+  expect(reference).toMatch(/^MY-/);
+  const stored = ()=>JSON.parse(localStorage.getItem(BEAUTY_DEMO_KEY)).appointments[0];
+  expect(stored()).toMatchObject({reference,duration:150,price:4800,staff:'Aanya'});
+  first.unmount();
+  render(<App/>);
+  const nav = within(await screen.findByRole('navigation',{name:'Salon navigation'}));
+  await user.click(nav.getByRole('button',{name:'Manage appointment'}));
+  const tracking = within(screen.getByRole('dialog',{name:'Manage appointment'}));
+  await user.type(tracking.getByLabelText('Booking reference'),reference.toLowerCase());
+  await user.click(tracking.getByRole('button',{name:'Find visit'}));
+  expect(tracking.queryByText('Sample Salon Client')).not.toBeInTheDocument();
+  await user.click(tracking.getByRole('button',{name:'Reschedule'}));
+  const reschedule = within(screen.getByRole('dialog',{name:'Reschedule appointment'}));
+  const later = new Date(`${date}T12:00:00`);
+  later.setDate(later.getDate()+7);
+  fireEvent.change(reschedule.getByLabelText('Date'),{target:{value:beautyDate(later)}});
+  await user.click(reschedule.getByRole('button',{name:'Save new time'}));
+  expect(screen.getByLabelText('Booking reference')).toHaveValue(reference);
+  expect(stored().date).toBe(beautyDate(later));
+  await user.click(screen.getByRole('button',{name:'Manage this visit'}));
+  await user.click(screen.getByRole('button',{name:'Cancel visit'}));
+  await user.click(screen.getByRole('button',{name:'Confirm cancellation'}));
+  expect(stored().status).toBe('Cancelled');
+});

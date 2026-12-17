@@ -1,0 +1,53 @@
+import React from 'react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it } from 'vitest';
+import App from '../App.jsx';
+import { DINING_DEMO_KEY, tableAvailability } from '../dining/diningData.js';
+
+it('holds table capacity for live requests and releases it on cancellation',()=>{
+  const date = '2026-12-15';
+  const now = new Date(2026,11,15,12);
+  const bookings = ['Requested','Confirmed','Seated'].map(status=>({date,time:'19:30',guests:7,status}));
+  expect(tableAvailability(date,4,bookings,now)).not.toContain('19:30');
+  bookings[0].status = 'Cancelled';
+  expect(tableAvailability(date,4,bookings,now)).toContain('19:30');
+  expect(tableAvailability(date,4,bookings,now)).not.toContain('11:30');
+});
+
+it('filters the menu and tracks a delivery order without exposing guest details',async()=>{
+  const user = userEvent.setup();
+  window.location.hash = '#/demo/restaurant';
+  const first = render(<App/>);
+  const menuType = document.querySelector('.di-filter-tabs');
+  await user.click(within(menuType).getByRole('button',{name:'Café',exact:true}));
+  expect(screen.queryByRole('heading',{name:'Lemon & Herb Chicken'})).not.toBeInTheDocument();
+  await user.type(screen.getByRole('textbox',{name:'Search menu'}),'mushroom');
+  await user.click(screen.getByRole('button',{name:'Add Truffle Mushroom Toast'}));
+  await user.click(screen.getByRole('button',{name:'Order bag (1)'}));
+  const bag = screen.getByRole('dialog',{name:'Your order'});
+  await user.selectOptions(within(bag).getByLabelText('Order type'),'Delivery');
+  await user.type(within(bag).getByLabelText('Your name'),'Sample Guest');
+  await user.type(within(bag).getByLabelText('Email'),'sample@example.com');
+  await user.type(within(bag).getByLabelText('Delivery address'),'Sample Address');
+  await user.click(within(bag).getByRole('button',{name:/Place demo order/}));
+  const receipt = screen.getByRole('dialog',{name:'Order placed'});
+  const reference = within(receipt).getByLabelText('Reference').value;
+  expect(reference).toMatch(/^JT-O-/);
+  const stored = ()=>JSON.parse(localStorage.getItem(DINING_DEMO_KEY));
+  expect(stored().orders[0]).toMatchObject({reference,method:'Delivery',total:369});
+  expect(stored().menu[0].stock).toBe(19);
+  first.unmount();
+  render(<App/>);
+  const navigation = within(screen.getByRole('navigation',{name:'Restaurant navigation'}));
+  await user.click(navigation.getByRole('button',{name:'Track a booking'}));
+  const tracker = screen.getByRole('dialog',{name:'Track order or reservation'});
+  await user.type(within(tracker).getByLabelText('Reference'),reference.toLowerCase());
+  await user.click(within(tracker).getByRole('button',{name:'Find'}));
+  expect(within(tracker).getByText('Placed')).toBeInTheDocument();
+  expect(within(tracker).queryByText(/Sample Guest|Sample Address/)).not.toBeInTheDocument();
+  await user.click(within(tracker).getByRole('button',{name:'Cancel order'}));
+  await user.click(within(tracker).getByRole('button',{name:'Confirm cancellation'}));
+  expect(within(tracker).getByText('Cancelled')).toBeInTheDocument();
+  expect(stored().menu[0].stock).toBe(20);
+});
